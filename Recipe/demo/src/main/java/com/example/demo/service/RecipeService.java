@@ -1,0 +1,48 @@
+package com.example.demo.service;
+
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+
+import com.example.demo.repository.RecipeRepository;
+import com.example.demo.model.Recipe;
+import com.example.demo.dto.RecipeResponseDTO;
+
+import org.springframework.data.domain.PageRequest;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class RecipeService {
+
+    private final RecipeRepository recipeRepository;
+    public RecipeResponseDTO saveRecipe(Recipe recipe) {
+        if (recipe.getPrepTime() != null && recipe.getCookTime() != null) {
+            recipe.setTotalTime(recipe.getPrepTime() + recipe.getCookTime());
+        }
+        Recipe saved = recipeRepository.save(recipe);
+        return mapToDTO(saved);
+    }
+    public List<RecipeResponseDTO> getTopRecipes(int limit) {
+        List<Recipe> recipes =
+                recipeRepository.findAllByOrderByRatingDesc(PageRequest.of(0, limit));
+        return recipes.stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+    private RecipeResponseDTO mapToDTO(Recipe recipe) {
+        return RecipeResponseDTO.builder()
+                .id(recipe.getId())
+                .title(recipe.getTitle())
+                .cuisine(recipe.getCuisine())
+                .rating(recipe.getRating())
+                .prep_time(recipe.getPrepTime())
+                .cook_time(recipe.getCookTime())
+                .total_time(recipe.getTotalTime())
+                .description(recipe.getDescription())
+                .nutrients(recipe.getNutrients())
+                .serves(recipe.getServes())
+                .build();
+    }
+}
